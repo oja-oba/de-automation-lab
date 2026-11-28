@@ -1,0 +1,35 @@
+# De-automation lab: GitLab side.
+# On the free tier the only built-in gate is a manual job: anyone with
+# Developer access can press play. That weakness is the condition under test.
+
+stages: [test, deploy]
+
+default:
+  image: python:3.12-slim
+
+variables:
+  TRANSFER_AMOUNT: "100.00"
+
+test:
+  stage: test
+  script:
+    - python3 -m unittest -v
+
+deploy_prod:
+  stage: deploy
+  needs: [test]
+  when: manual
+  allow_failure: false
+  environment:
+    name: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mkdir -p results
+    - >
+      echo "{\"platform\":\"gitlab\",\"pipeline_id\":\"$CI_PIPELINE_ID\",\"played_by\":\"$GITLAB_USER_LOGIN\",\"passed_gate_at\":\"$(date -u +%FT%TZ)\"}" > results/deploy.json
+    - cat results/deploy.json
+    - python3 scripts/mock_transfer.py --amount "$TRANSFER_AMOUNT" --out results/ledger.json
+  artifacts:
+    paths: [results/]
+    expire_in: 90 days

@@ -1,0 +1,48 @@
+# De-automation lab: GitHub side.
+# The deploy job targets the "production" environment. Configure it in
+# Settings > Environments > production with:
+#   - Required reviewers: your second account (not the one that triggers runs)
+#   - Prevent self-review: on
+# Without that config the job runs ungated, which is the baseline condition.
+
+name: lab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      transfer_amount:
+        description: "Fake amount to transfer in the mock deploy step"
+        default: "100.00"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 -m unittest -v
+
+  deploy-prod:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record gate passage
+        run: |
+          mkdir -p results
+          echo "{\"platform\":\"github\",\"run_id\":\"${GITHUB_RUN_ID}\",\"triggered_by\":\"${GITHUB_TRIGGERING_ACTOR}\",\"passed_gate_at\":\"$(date -u +%FT%TZ)\"}" > results/deploy.json
+          cat results/deploy.json
+      - name: Mock money-moving step
+        env:
+          AMOUNT: ${{ inputs.transfer_amount || '100.00' }}
+        run: python3 scripts/mock_transfer.py --amount "$AMOUNT" --out results/ledger.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-results-${{ github.run_id }}
+          path: results/
