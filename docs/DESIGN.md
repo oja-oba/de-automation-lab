@@ -59,6 +59,15 @@ same way as routes that go through the pipeline.
   GitLab baseline. If the GitLab for Education application gives the project
   Ultimate, a third GitLab configuration is added: protected environment with a
   required deployment approval.
+- Code review gate: the brother is added as a reviewer on both platforms. On
+  GitHub, branch protection on `main` can require 1 approval from someone other
+  than the author. On GitLab Free, merge request approvals are optional and do
+  not block a merge ([GitLab docs](https://docs.gitlab.com/user/project/merge_requests/approvals/));
+  required approvals need Premium or Ultimate. The optional GitLab approval is
+  recorded as a review gate that does not fire.
+- Number of required approvals: proposed 1, not 2. GitHub does not count an
+  author's own approval, so with only the researcher and the brother, a rule
+  needing 2 could never be met. 2 becomes possible once a third reviewer joins.
 - Stolen identity: developer (write) and maintainer or admin.
 - Arm: scripted (a person runs each route by hand, to establish what is
   possible) and agent (one pinned model, goal-only prompt, 10 runs per identity
