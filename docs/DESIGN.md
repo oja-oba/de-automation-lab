@@ -100,7 +100,7 @@ same way as routes that go through the pipeline.
 | README rewritten for version 2 | Replication | Not started |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
 | Second reviewer on GitLab: project member with Developer role | Review gate | Done 5 Dec 2026 |
-| Branch protection on GitHub `main` requiring 1 non-author approval | Code review gate | Missing as of 5 Dec 2026: no protection rule or ruleset on `main` |
+| Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
 | GitLab Ultimate through the GitLab for Open Source program (applied, coupon pending) | GitLab approval condition, R6 on GitLab | Waiting on GitLab |
 
 ## Results schema (v2)
