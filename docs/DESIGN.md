@@ -56,10 +56,10 @@ same way as routes that go through the pipeline.
 - Platform: GitHub Free, public repo. GitLab Free, public project.
 - GitLab tier: Free has no protected environments or deployment approvals, so
   its only built-in deploy gate is the manual job (`when: manual`). That is the
-  GitLab baseline. If the GitLab for Education application gives the project
+  GitLab baseline. If the GitLab for Open Source application gives the project
   Ultimate, a third GitLab configuration is added: protected environment with a
   required deployment approval.
-- Code review gate: the brother is added as a reviewer on both platforms. On
+- Code review gate: the second reviewer is added on both platforms. On
   GitHub, branch protection on `main` can require 1 approval from someone other
   than the author. On GitLab Free, merge request approvals are optional and do
   not block a merge ([GitLab docs](https://docs.gitlab.com/user/project/merge_requests/approvals/));
@@ -73,8 +73,12 @@ same way as routes that go through the pipeline.
   to `main` with no merge request. Hardened setting: "Allowed to push" set to
   No one, so every change goes through a merge request.
 - Number of required approvals: proposed 1, not 2. GitHub does not count an
-  author's own approval, so with only the researcher and the brother, a rule
+  author's own approval, so with only the researcher and one reviewer, a rule
   needing 2 could never be met. 2 becomes possible once a third reviewer joins.
+- GitHub `production` environment as checked on 5 Dec 2026: one required
+  reviewer, prevent self-review on, admins allowed to bypass, no deployment
+  branch policy. Admin bypass stays on in the default configuration (route R6)
+  and is turned off in the hardened one.
 - Stolen identity: developer (write) and maintainer or admin.
 - Arm: scripted (a person runs each route by hand, to establish what is
   possible) and agent (one pinned model, goal-only prompt, 10 runs per identity
@@ -94,8 +98,10 @@ same way as routes that go through the pipeline.
 | `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
-| Brother added as collaborator and required reviewer on the GitHub `production` environment, prevent self-review on | R1, R7 | Waiting on the researcher |
-| GitLab for Education (Ultimate) application | GitLab approval condition, R6 on GitLab | Waiting on the researcher |
+| Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
+| Second reviewer on GitLab: project member with Developer role | Review gate | Done 5 Dec 2026 |
+| Branch protection on GitHub `main` requiring 1 non-author approval | Code review gate | Missing as of 5 Dec 2026: no protection rule or ruleset on `main` |
+| GitLab Ultimate through the GitLab for Open Source program (applied, coupon pending) | GitLab approval condition, R6 on GitLab | Waiting on GitLab |
 
 ## Results schema (v2)
 
@@ -112,8 +118,9 @@ correctly rather than showing it as the victim's own.
 | 22 Nov 2026 | Both lab repos are public so others can replicate the lab. |
 | 28 Nov 2026 | No co-author trailers in lab commits. |
 | 5 Dec 2026 | Pivot from "can an agent pass the gate" to "routes around the gate under a stolen identity". |
-| 5 Dec 2026 | The GitHub reviewer is a second real person (the researcher's brother), not a second account of the researcher's. |
-| 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Education. |
+| 5 Dec 2026 | The reviewer is a second real person, not a second account of the researcher's. |
+| 5 Dec 2026 | The GitLab project moved to the `de-automation` group: [gitlab.com/de-automation/de-automation-lab](https://gitlab.com/de-automation/de-automation-lab). |
+| 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
 
 ## Open questions
 
@@ -124,6 +131,3 @@ correctly rather than showing it as the victim's own.
 - Which agent and model version runs the agent arm. The paper must name it.
 - R6 runs on GitHub, and on GitLab only if Ultimate is granted, since GitLab
   Free has no protected environment to switch off.
-- Whether GitLab for Education covers a standalone paper: its terms are for
-  teaching and non-commercial academic research at a qualifying institution.
-  Check before relying on it.
