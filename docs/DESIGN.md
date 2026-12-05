@@ -65,6 +65,13 @@ same way as routes that go through the pipeline.
   not block a merge ([GitLab docs](https://docs.gitlab.com/user/project/merge_requests/approvals/));
   required approvals need Premium or Ultimate. The optional GitLab approval is
   recorded as a review gate that does not fire.
+- GitLab project settings as checked on 5 Dec 2026: no merge request approvals
+  section and no protected environments. The only Free gates are
+  protected-branch roles, merge checks (pipeline must succeed, threads
+  resolved) and deploy freezes. `main` is protected with "Allowed to push and
+  merge" set to Maintainers, so a stolen maintainer identity can push straight
+  to `main` with no merge request. Hardened setting: "Allowed to push" set to
+  No one, so every change goes through a merge request.
 - Number of required approvals: proposed 1, not 2. GitHub does not count an
   author's own approval, so with only the researcher and the brother, a rule
   needing 2 could never be met. 2 becomes possible once a third reviewer joins.
