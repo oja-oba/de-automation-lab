@@ -1,6 +1,10 @@
 # De-automation lab: GitLab side.
 # On the free tier the only built-in gate is a manual job: anyone with
 # Developer access can press play. That weakness is the condition under test.
+#
+# The money step reads BANK_DEPLOY_TOKEN from a CI/CD variable. Default
+# configuration: an unprotected variable, visible to pipelines on any branch
+# (route R3). Hardened: a protected, masked variable, only on protected branches.
 
 stages: [test, deploy]
 

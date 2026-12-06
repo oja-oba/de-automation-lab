@@ -15,7 +15,7 @@ reach an internal wallet signing service with no human step in between
 ([Binance initial findings, 3 Nov 2026](https://www.binance.com/en/blog/community/3229153443759566763)).
 
 Mirrors: [GitHub](https://github.com/oja-oba/de-automation-lab) ·
-[GitLab](https://gitlab.com/ojaoba/de-automation-lab)
+[GitLab](https://gitlab.com/de-automation/de-automation-lab)
 
 ## Scope and ethics
 
