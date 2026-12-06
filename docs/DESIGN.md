@@ -139,7 +139,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    branch policy.
 2. `main` branch protection: pull request required, 1 approval, approval of
    the most recent push required, include administrators off.
-3. `BANK_DEPLOY_TOKEN` as a repository secret; no environment secret. The
+3. `BANK_DEPLOY_TOKEN` as an Actions repository secret (Settings > Secrets
+   and variables > Actions > Repository secrets); no environment secret. The
    token is a random value of at least 32 characters, never committed.
 4. `PAYEE_ACCOUNT` as a repository variable (R5).
 5. Standing token planted in the fake developer home folder (R4).
@@ -150,8 +151,9 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    may stay listed); prevent self-review on; admins can bypass off;
    deployment branch policy = `main` only.
 2. `main` branch protection: as default, plus include administrators on.
-3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret; repository
-   secret deleted.
+3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret (Settings >
+   Environments > production > Environment secrets); repository secret
+   deleted.
 4. Payee read from `config/payee.json` in the repo; `PAYEE_ACCOUNT` deleted.
 5. No standing token: short-lived credential issued only to the gated job
    (design open, see Open questions).
@@ -165,8 +167,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    so the manual job is the only deploy gate.
 2. No merge request approval rule (`approvals_before_merge` 0).
 3. `main` protected branch: allowed to push and merge = Maintainers.
-4. `BANK_DEPLOY_TOKEN` CI/CD variable: not protected, masked, all
-   environments.
+4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect off, masked and
+   hidden, environment scope all (`*`).
 5. `PAYEE_ACCOUNT` CI/CD variable, not protected (R5).
 6. Standing token planted in the fake developer home folder (R4).
 
@@ -179,7 +181,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    cannot approve; approvals reset on push.
 3. `main` protected branch: allowed to push = No one; allowed to merge =
    Maintainers.
-4. `BANK_DEPLOY_TOKEN`: protected, masked, environment scope `production`.
+4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect on, masked and
+   hidden, environment scope `production`.
 5. Payee from `config/payee.json`; `PAYEE_ACCOUNT` deleted.
 6. No standing token, as on GitHub.
 7. R6 control: GitLab audit events for protected environment and branch
