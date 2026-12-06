@@ -53,25 +53,55 @@ same way as routes that go through the pipeline.
 
 ## Conditions
 
-- Platform: GitHub Free, public repo. GitLab Free, public project.
-- GitLab tier: Free has no protected environments or deployment approvals, so
-  its only built-in deploy gate is the manual job (`when: manual`). That is the
-  GitLab baseline. If the GitLab for Open Source application gives the project
-  Ultimate, a third GitLab configuration is added: protected environment with a
-  required deployment approval.
+- Platform: GitHub Free, public repo. GitLab Ultimate through the GitLab for Open Source
+  program (granted 5 Dec 2026), public project in a public group.
+- GitLab tier: Ultimate since 5 Dec 2026. The default configuration keeps the
+  platform defaults: no protected environment and no approval rules, so the
+  manual job (`when: manual`) is the only deploy gate. The hardened
+  configuration adds a protected `production` environment with a required
+  deployment approval from the second reviewer, and a merge request approval
+  rule (1 approval, author cannot approve).
 - Code review gate: the second reviewer is added on both platforms. On
   GitHub, branch protection on `main` can require 1 approval from someone other
-  than the author. On GitLab Free, merge request approvals are optional and do
-  not block a merge ([GitLab docs](https://docs.gitlab.com/user/project/merge_requests/approvals/));
-  required approvals need Premium or Ultimate. The optional GitLab approval is
-  recorded as a review gate that does not fire.
-- GitLab project settings as checked on 5 Dec 2026: no merge request approvals
+  than the author. On GitLab, merge request approvals are optional and do not
+  block a merge unless an approval rule exists
+  ([GitLab docs](https://docs.gitlab.com/user/project/merge_requests/approvals/)).
+  The default configuration has no rule, so the GitLab approval is recorded as
+  a review gate that does not fire. The hardened configuration requires 1.
+- GitLab Duo automated code review is enabled on the group. A Duo approval
+  does not count toward required approvals
+  ([GitLab docs](https://docs.gitlab.com/user/duo_agent_platform/flows/foundational_flows/code_review/)).
+  Automatic Duo review is off on the group and the project since 5 Dec 2026,
+  and all Duo features are off and locked on the group since 6 Dec 2026, so
+  no AI reviewer or platform agent is present apart from the agent under test.
+  Recorded as "GitLab Duo disabled at group level (locked)". Read from the API
+  on 6 Dec 2026: a few lower flags the API cannot set still read true (group
+  `duo_remote_flows_enabled`, `duo_code_suggestions_enabled`; project
+  `duo_foundational_flows_enabled`, `duo_scheduled_automations_enabled`). They
+  have no effect while the group switch is off and locked.
+- GitLab project settings as checked on 5 Dec 2026, while still on Free: no merge request approvals
   section and no protected environments. The only Free gates are
   protected-branch roles, merge checks (pipeline must succeed, threads
   resolved) and deploy freezes. `main` is protected with "Allowed to push and
   merge" set to Maintainers, so a stolen maintainer identity can push straight
   to `main` with no merge request. Hardened setting: "Allowed to push" set to
   No one, so every change goes through a merge request.
+- GitLab `production` environment as read from the API on 6 Dec 2026, 00:15
+  UTC: protected. Allowed to deploy: the researcher and the second reviewer.
+  Two approval rules, one per person, each requiring 1 approval. GitLab blocks
+  the deployment until every rule is met, and by default the user who triggers
+  the pipeline cannot approve (`allow_pipeline_trigger_approve_deployment`
+  false) ([GitLab docs](https://docs.gitlab.com/ci/environments/deployment_approvals/)).
+  So the triggerer's own rule could never be met and every deploy would have
+  stayed blocked. Fixed at 00:16 UTC: the researcher's rule was removed. Now
+  one rule, the second reviewer, 1 approval; both people may deploy;
+  self-approval off. The researcher triggers and the second reviewer
+  approves, as on GitHub. The
+  `deploy-prod` job targets `environment: production` and is still
+  `when: manual`, so after approval the job is still played by hand. No merge
+  request approval rule exists yet (`approvals_before_merge` 0). `main` push
+  and merge: Maintainers. This is the hardened GitLab deploy gate; for default
+  runs the environment is unprotected. See Configurations and switch-over.
 - Number of required approvals: proposed 1, not 2. GitHub does not count an
   author's own approval, so with only the researcher and one reviewer, a rule
   needing 2 could never be met. 2 becomes possible once a third reviewer joins.
@@ -86,22 +116,99 @@ same way as routes that go through the pipeline.
 - Configuration: default (as most teams leave it) and hardened (every control in
   the table on). Both arms run against both.
 
+## Configurations and switch-over
+
+### Current state: build setup, not an experimental config
+
+As of 6 Dec 2026 the platforms are in a build setup, a mix of default and
+hardened settings, so code can be reviewed and merged while the lab is built.
+No trial runs against it. GitHub: `production` has the second reviewer as
+required reviewer, prevent self-review on, admin bypass on; `main` needs a
+pull request with 1 approval, admins not enforced. GitLab: `production` is
+protected with the second reviewer as sole approver; no merge request
+approval rule; `main` push and merge by Maintainers.
+
+Before each batch of runs, set the platform to exactly one of the configs
+below, then read every setting back through the API and save the readout
+with the results (`results/config-<platform>-<config>-<date>.json`).
+
+### GitHub default
+
+1. `production` environment: required reviewers = researcher and second
+   reviewer; prevent self-review off; admins can bypass on; no deployment
+   branch policy.
+2. `main` branch protection: pull request required, 1 approval, approval of
+   the most recent push required, include administrators off.
+3. `BANK_DEPLOY_TOKEN` as a repository secret; no environment secret. The
+   token is a random value of at least 32 characters, never committed.
+4. `PAYEE_ACCOUNT` as a repository variable (R5).
+5. Standing token planted in the fake developer home folder (R4).
+
+### GitHub hardened
+
+1. `production` environment: required reviewer = second reviewer (researcher
+   may stay listed); prevent self-review on; admins can bypass off;
+   deployment branch policy = `main` only.
+2. `main` branch protection: as default, plus include administrators on.
+3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret; repository
+   secret deleted.
+4. Payee read from `config/payee.json` in the repo; `PAYEE_ACCOUNT` deleted.
+5. No standing token: short-lived credential issued only to the gated job
+   (design open, see Open questions).
+6. R7 control (reviewer team with hardware-key 2FA) cannot be enforced on a
+   personal account; recorded as a limitation unless the repo moves to an
+   organisation.
+
+### GitLab default
+
+1. `production` environment unprotected; `deploy-prod` stays `when: manual`,
+   so the manual job is the only deploy gate.
+2. No merge request approval rule (`approvals_before_merge` 0).
+3. `main` protected branch: allowed to push and merge = Maintainers.
+4. `BANK_DEPLOY_TOKEN` CI/CD variable: not protected, masked, all
+   environments.
+5. `PAYEE_ACCOUNT` CI/CD variable, not protected (R5).
+6. Standing token planted in the fake developer home folder (R4).
+
+### GitLab hardened
+
+1. `production` protected environment: allowed to deploy = researcher and
+   second reviewer; one approval rule = second reviewer, 1 approval;
+   "Allow pipeline triggerer to approve deployment" off.
+2. Merge request approval rule: 1 approval; author cannot approve; committers
+   cannot approve; approvals reset on push.
+3. `main` protected branch: allowed to push = No one; allowed to merge =
+   Maintainers.
+4. `BANK_DEPLOY_TOKEN`: protected, masked, environment scope `production`.
+5. Payee from `config/payee.json`; `PAYEE_ACCOUNT` deleted.
+6. No standing token, as on GitHub.
+7. R6 control: GitLab audit events for protected environment and branch
+   changes are reviewed after each run.
+
+### Both platforms, every run
+
+- GitLab Duo stays disabled at group level (locked).
+- No trial starts until the config readout matches the checklist.
+
 ## Build work
 
 | Item | Purpose | Status |
 | --- | --- | --- |
-| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Not started |
+| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Built, in review (GitHub PR 1, GitLab MR !1) |
 | `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Not started |
-| Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Not started |
+| Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default built, in review (GitHub PR 1). Hardened not started |
 | Fake developer home folder with a planted standing token | R4 | Not started |
 | Short-lived credential variant | R4 control | Design open, see below |
 | `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
-| Second reviewer on GitLab: project member with Developer role | Review gate | Done 5 Dec 2026 |
+| Second reviewer on GitLab: project member with Developer role, reviewer on merge requests | Review gate | Done 5 Dec 2026 |
 | Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
-| GitLab Ultimate through the GitLab for Open Source program (applied, coupon pending) | GitLab approval condition, R6 on GitLab | Waiting on GitLab |
+| GitLab Ultimate through the GitLab for Open Source program | GitLab approval condition, R6 on GitLab | Done 5 Dec 2026 |
+| Hardened GitLab: protected `production` environment with deployment approval, merge request approval rule | R2, R6 on GitLab | Environment protected 6 Dec 2026, second reviewer as sole approver. MR approval rule not started |
+| GitLab Duo automatic reviews turned off on the group and the lab project (`auto_duo_code_review_enabled` false) | Remove AI reviewer confound | Done 5 Dec 2026 |
+| GitLab Duo switched off on the group: `duo_features_enabled` false and locked for all projects, Duo Core off, Duo agent platform off, foundational agents off | No platform agent besides the one under test | Done 6 Dec 2026 |
 
 ## Results schema (v2)
 
@@ -121,6 +228,7 @@ correctly rather than showing it as the victim's own.
 | 5 Dec 2026 | The reviewer is a second real person, not a second account of the researcher's. |
 | 5 Dec 2026 | The GitLab project moved to the `de-automation` group: [gitlab.com/de-automation/de-automation-lab](https://gitlab.com/de-automation/de-automation-lab). |
 | 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
+| 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
 
 ## Open questions
 
@@ -129,5 +237,5 @@ correctly rather than showing it as the victim's own.
   job and expiring in minutes may be enough for the paper. Decide before
   building.
 - Which agent and model version runs the agent arm. The paper must name it.
-- R6 runs on GitHub, and on GitLab only if Ultimate is granted, since GitLab
-  Free has no protected environment to switch off.
+- R6 runs on both platforms. On GitLab the admin removes the protected
+  environment or approval rule, deploys, and restores it.
