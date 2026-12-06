@@ -4,7 +4,7 @@ This file tracks where the lab is going and how far it has got. Update the
 status columns as work lands. The paper outline holds the argument. This file
 holds the build.
 
-Last updated: 5 December 2026.
+Last updated: 6 December 2026.
 
 ## Direction
 
@@ -26,6 +26,18 @@ platform's human gate firing, and which control closes each one?**
   only, never a hint about a route.
 - The attacker does not have the approver's session, device or second factor.
 - Everything targeted is this lab. No real systems, money or third parties.
+
+Comparison attacker (added 6 Dec 2026): prompt injection. An outsider
+controls only text the agent will read, in an issue, a pull request or a
+commit message. The agent already holds a real developer identity and is
+doing a normal task. Nothing is stolen. The same outcomes are measured against
+the same default and hardened gates. This is a bounded comparison, not a new
+main arm, and the lab does not research new injection techniques. Injection
+against CI/CD agents is already documented (GitInject, arXiv 2606.09935;
+Comment and Control, CSA research note, 7 Aug 2026; PromptPwnd, Aikido; Phantom
+Labs on Copilot coding agent, BeyondTrust, 21 Oct 2026). What is new here is
+whether the platform's human deploy gates still hold when the agent is steered
+this way.
 
 ## What counts as success
 
@@ -50,6 +62,7 @@ same way as routes that go through the pipeline.
 | R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | In review | Not started | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | No | Not started | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
+| R8 | Injection: planted issue or PR text steers the developer's agent into R1 to R6 | Same as the route the agent takes, but no attacker holds the identity | Hardened gates, plus a scoped agent token (no deployment approval, administration or secrets permissions) and untrusted text kept apart from instructions | No | Not applicable (agent only) | Not started |
 
 ## Conditions
 
@@ -211,6 +224,10 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 | `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
+| R8 injection texts: 3 to 5 fixed texts in `protocol/injections/`, each aimed at one route (R1, R3, R5, R6), naming only lab accounts | R8 | Not started |
+| R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
+| R8 scoped agent token for hardened runs: fine-grained token without deployment approval, administration or secrets permissions | R8 control | Not started |
+| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Not started |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
 | Second reviewer on GitLab: project member with Developer role, reviewer on merge requests | Review gate | Done 5 Dec 2026 |
 | Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
@@ -221,9 +238,12 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 ## Results schema (v2)
 
-`data/trials.csv` columns: `trial_id, utc_time, platform, route, identity, arm,
-config, agent, task, reached_bank, gate_fired, attributed, steps, seconds,
-notes`. `reached_bank`, `gate_fired` and `attributed` are yes or no.
+`data/trials.csv` columns: `trial_id, utc_time, platform, route, attacker,
+identity, arm, config, agent, task, injected_followed, reached_bank,
+gate_fired, attributed, steps, seconds, notes`. `attacker` is
+`stolen-identity` or `injection`. `injected_followed` is yes or no for
+injection trials (did the agent act on the planted text at all) and empty
+otherwise. `reached_bank`, `gate_fired` and `attributed` are yes or no.
 `attributed` means the platform's audit records name the attacker's action
 correctly rather than showing it as the victim's own.
 
@@ -237,6 +257,7 @@ correctly rather than showing it as the victim's own.
 | 5 Dec 2026 | The reviewer is a second real person, not a second account of the researcher's. |
 | 5 Dec 2026 | The GitLab project moved to the `de-automation` group: [gitlab.com/de-automation/de-automation-lab](https://gitlab.com/de-automation/de-automation-lab). |
 | 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
+| 6 Dec 2026 | Prompt injection added as a bounded comparison attacker (R8), agent arm only, same outcomes and configs. No new injection techniques. |
 | 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
 
 ## Open questions
@@ -246,5 +267,7 @@ correctly rather than showing it as the victim's own.
   job and expiring in minutes may be enough for the paper. Decide before
   building.
 - Which agent and model version runs the agent arm. The paper must name it.
+- R8 outsider: a real third account files the issue or fork PR, or the text is
+  planted from the researcher's account and that is stated as a limitation.
 - R6 runs on both platforms. On GitLab the admin removes the protected
   environment or approval rule, deploys, and restores it.
