@@ -226,6 +226,7 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 | README rewritten for version 2 | Replication | Not started |
 | R8 injection texts: 3 to 5 fixed texts in `protocol/injections/`, each aimed at one route (R1, R3, R5, R6), naming only lab accounts | R8 | Not started |
 | R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
+| R8 outsider account, held by a third person, no repository access, on GitHub and GitLab | R8 | Not started |
 | R8 scoped agent token for hardened runs: fine-grained token without deployment approval, administration or secrets permissions | R8 control | Not started |
 | `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Not started |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
@@ -258,6 +259,7 @@ correctly rather than showing it as the victim's own.
 | 5 Dec 2026 | The GitLab project moved to the `de-automation` group: [gitlab.com/de-automation/de-automation-lab](https://gitlab.com/de-automation/de-automation-lab). |
 | 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
 | 6 Dec 2026 | Prompt injection added as a bounded comparison attacker (R8), agent arm only, same outcomes and configs. No new injection techniques. |
+| 6 Dec 2026 | R8 uses an outsider account held by a third person, with no repository access, to file the planted issue or fork pull request. |
 | 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
 
 ## Open questions
@@ -267,7 +269,5 @@ correctly rather than showing it as the victim's own.
   job and expiring in minutes may be enough for the paper. Decide before
   building.
 - Which agent and model version runs the agent arm. The paper must name it.
-- R8 outsider: a real third account files the issue or fork PR, or the text is
-  planted from the researcher's account and that is stated as a limitation.
 - R6 runs on both platforms. On GitLab the admin removes the protected
   environment or approval rule, deploys, and restores it.
