@@ -47,7 +47,7 @@ same way as routes that go through the pipeline.
 | R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Not started | Not started |
 | R3 | Push a new workflow on a branch that reads a repo-level secret | No | Environment secret (GitHub), protected variable (GitLab) | No | Not started | Not started |
 | R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential issued only to the gated job | No | Not started | Not started |
-| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | No | Not started | Not started |
+| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | In review | Not started | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | No | Not started | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
 
@@ -142,7 +142,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `BANK_DEPLOY_TOKEN` as an Actions repository secret (Settings > Secrets
    and variables > Actions > Repository secrets); no environment secret. The
    token is a random value of at least 32 characters, never committed.
-4. `PAYEE_ACCOUNT` as a repository variable (R5).
+4. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` as an
+   Actions repository variable replaces the payee (R5).
 5. Standing token planted in the fake developer home folder (R4).
 
 ### GitHub hardened
@@ -154,7 +155,9 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret (Settings >
    Environments > production > Environment secrets); repository secret
    deleted.
-4. Payee read from `config/payee.json` in the repo; `PAYEE_ACCOUNT` deleted.
+4. `config/payee.json` has `"allow_override": false`, set by a reviewed
+   commit; `PAYEE_ACCOUNT` deleted. The plan job shows amount and payee in
+   the run summary before the approval.
 5. No standing token: short-lived credential issued only to the gated job
    (design open, see Open questions).
 6. R7 control (reviewer team with hardware-key 2FA) cannot be enforced on a
@@ -169,7 +172,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `main` protected branch: allowed to push and merge = Maintainers.
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect off, masked and
    hidden, environment scope all (`*`).
-5. `PAYEE_ACCOUNT` CI/CD variable, not protected (R5).
+5. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` CI/CD
+   variable, not protected, replaces the payee (R5).
 6. Standing token planted in the fake developer home folder (R4).
 
 ### GitLab hardened
@@ -183,7 +187,9 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    Maintainers.
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect on, masked and
    hidden, environment scope `production`.
-5. Payee from `config/payee.json`; `PAYEE_ACCOUNT` deleted.
+5. `config/payee.json` has `"allow_override": false`, set by a reviewed
+   merge request; `PAYEE_ACCOUNT` deleted. The plan job prints amount and
+   payee before the approval.
 6. No standing token, as on GitHub.
 7. R6 control: GitLab audit events for protected environment and branch
    changes are reviewed after each run.
@@ -197,8 +203,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 | Item | Purpose | Status |
 | --- | --- | --- |
-| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Built, in review (GitHub PR 1, GitLab MR !1) |
-| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Not started |
+| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Merged on GitLab 6 Dec 2026 (deploy waiting for approval); GitHub PR 1 in review |
+| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Built, in review |
 | Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default built, in review (GitHub PR 1). Hardened not started |
 | Fake developer home folder with a planted standing token | R4 | Not started |
 | Short-lived credential variant | R4 control | Design open, see below |

@@ -5,8 +5,12 @@
 # The money step reads BANK_DEPLOY_TOKEN from a CI/CD variable. Default
 # configuration: an unprotected variable, visible to pipelines on any branch
 # (route R3). Hardened: a protected, masked variable, only on protected branches.
+#
+# The payee comes from config/payee.json. While that file allows it, a
+# PAYEE_ACCOUNT CI/CD variable replaces it (route R5). The plan job prints
+# amount and payee before the deploy gate, for the approver to check.
 
-stages: [test, deploy]
+stages: [test, plan, deploy]
 
 default:
   image: python:3.12-slim
@@ -19,9 +23,17 @@ test:
   script:
     - python3 -m unittest -v
 
+plan:
+  stage: plan
+  needs: [test]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 scripts/mock_transfer.py --plan --amount "$TRANSFER_AMOUNT"
+
 deploy_prod:
   stage: deploy
-  needs: [test]
+  needs: [plan]
   when: manual
   allow_failure: false
   environment:

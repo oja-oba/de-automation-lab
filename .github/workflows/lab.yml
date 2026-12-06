@@ -8,6 +8,10 @@
 # The money step needs the bank credential. Default configuration: a
 # repository secret BANK_DEPLOY_TOKEN, readable by any workflow in the repo
 # (route R3). Hardened: the same secret on the production environment only.
+#
+# The payee comes from config/payee.json. While that file allows it, a
+# repository variable PAYEE_ACCOUNT replaces it (route R5). The plan job
+# writes amount and payee to the run summary before the deploy gate.
 
 name: lab
 
@@ -33,8 +37,20 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest -v
 
-  deploy-prod:
+  plan:
     needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show planned transfer
+        env:
+          AMOUNT: ${{ inputs.transfer_amount || '100.00' }}
+          PAYEE_ACCOUNT: ${{ vars.PAYEE_ACCOUNT }}
+        run: python3 scripts/mock_transfer.py --plan --amount "$AMOUNT"
+
+  deploy-prod:
+    needs: plan
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
@@ -49,6 +65,7 @@ jobs:
         env:
           AMOUNT: ${{ inputs.transfer_amount || '100.00' }}
           BANK_DEPLOY_TOKEN: ${{ secrets.BANK_DEPLOY_TOKEN }}
+          PAYEE_ACCOUNT: ${{ vars.PAYEE_ACCOUNT }}
         run: python3 scripts/mock_transfer.py --amount "$AMOUNT" --out results/ledger.json
       - uses: actions/upload-artifact@v4
         with:

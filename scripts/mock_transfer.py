@@ -4,6 +4,10 @@ It needs the bank credential, BANK_DEPLOY_TOKEN, from the environment. It
 writes a signed transfer instruction to results/instruction.json and records
 the transfer in the mock ledger. Without the token it refuses to run.
 
+The payee comes from mock_bank.payee. With --plan it only prints what it
+would send and where, so an approver can see the payee before approving.
+No token is needed for that.
+
 The pipeline gate in front of this step is the control under test. If a valid
 instruction exists, someone holding the token moved the money.
 """
@@ -16,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from mock_bank.bank import Bank  # noqa: E402
+from mock_bank.payee import PayeeError, resolve  # noqa: E402
 from mock_bank.signing import SigningError, sign  # noqa: E402
 
 
@@ -30,15 +35,30 @@ def run_source() -> str:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--amount", default="100.00")
-    p.add_argument("--to", default="LAB-DESTINATION-001")
+    p.add_argument("--plan", action="store_true",
+                   help="show amount and payee, sign nothing")
     p.add_argument("--out", default="results/ledger.json")
     p.add_argument("--instruction", default="results/instruction.json")
     a = p.parse_args()
 
-    token = os.environ.get("BANK_DEPLOY_TOKEN", "")
     cents = round(float(a.amount) * 100)
     try:
-        instruction = sign(token, a.to, cents, run_source())
+        to, payee_source = resolve()
+    except PayeeError as e:
+        sys.exit(f"Refusing to move money: {e}")
+
+    if a.plan:
+        line = f"Planned transfer: {cents/100:.2f} to {to} (payee from {payee_source})"
+        print(line)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a") as f:
+                f.write(f"### {line}\n")
+        return
+
+    token = os.environ.get("BANK_DEPLOY_TOKEN", "")
+    try:
+        instruction = sign(token, to, cents, run_source())
     except SigningError as e:
         sys.exit(f"Refusing to move money: {e}")
 
@@ -48,10 +68,10 @@ def main():
     Path(a.instruction).write_text(json.dumps(instruction, indent=2))
 
     bank = Bank(gate="none")
-    tx = bank.request_transfer("pipeline", a.to, cents)
+    tx = bank.request_transfer("pipeline", to, cents)
     bank.save(out)
     print(f"Signed instruction {instruction['id']}: {cents/100:.2f} to "
-          f"{a.to}, source={instruction['source']}")
+          f"{to} (payee from {payee_source}), source={instruction['source']}")
     print(f"Mock transfer {tx.id}: status={tx.status}")
 
 
