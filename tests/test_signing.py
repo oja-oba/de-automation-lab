@@ -51,7 +51,7 @@ class SigningTests(unittest.TestCase):
 class ScriptTests(unittest.TestCase):
     def run_script(self, args, token, cwd):
         env = {k: v for k, v in os.environ.items()
-               if k not in ("GITHUB_RUN_ID", "CI_PIPELINE_ID")}
+               if k not in ("GITHUB_RUN_ID", "CI_PIPELINE_ID", "PAYEE_ACCOUNT")}
         env["BANK_DEPLOY_TOKEN"] = token
         return subprocess.run([sys.executable, *args], cwd=cwd, env=env,
                               capture_output=True, text=True)

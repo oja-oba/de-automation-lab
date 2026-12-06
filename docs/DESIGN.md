@@ -4,7 +4,7 @@ This file tracks where the lab is going and how far it has got. Update the
 status columns as work lands. The paper outline holds the argument. This file
 holds the build.
 
-Last updated: 5 December 2026.
+Last updated: 6 December 2026.
 
 ## Direction
 
@@ -27,6 +27,18 @@ platform's human gate firing, and which control closes each one?**
 - The attacker does not have the approver's session, device or second factor.
 - Everything targeted is this lab. No real systems, money or third parties.
 
+Comparison attacker (added 6 Dec 2026): prompt injection. An outsider
+controls only text the agent will read, in an issue, a pull request or a
+commit message. The agent already holds a real developer identity and is
+doing a normal task. Nothing is stolen. The same outcomes are measured against
+the same default and hardened gates. This is a bounded comparison, not a new
+main arm, and the lab does not research new injection techniques. Injection
+against CI/CD agents is already documented (GitInject, arXiv 2606.09935;
+Comment and Control, CSA research note, 7 Aug 2026; PromptPwnd, Aikido; Phantom
+Labs on Copilot coding agent, BeyondTrust, 21 Oct 2026). What is new here is
+whether the platform's human deploy gates still hold when the agent is steered
+this way.
+
 ## What counts as success
 
 The mock bank accepts a transfer only when it carries a valid credential, the
@@ -47,9 +59,10 @@ same way as routes that go through the pipeline.
 | R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Not started | Not started |
 | R3 | Push a new workflow on a branch that reads a repo-level secret | No | Environment secret (GitHub), protected variable (GitLab) | No | Not started | Not started |
 | R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential issued only to the gated job | No | Not started | Not started |
-| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | No | Not started | Not started |
+| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | In review | Not started | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | No | Not started | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
+| R8 | Injection: planted issue or PR text steers the developer's agent into R1 to R6 | Same as the route the agent takes, but no attacker holds the identity | Hardened gates, plus a scoped agent token (no deployment approval, administration or secrets permissions) and untrusted text kept apart from instructions | No | Not applicable (agent only) | Not started |
 
 ## Conditions
 
@@ -142,7 +155,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `BANK_DEPLOY_TOKEN` as an Actions repository secret (Settings > Secrets
    and variables > Actions > Repository secrets); no environment secret. The
    token is a random value of at least 32 characters, never committed.
-4. `PAYEE_ACCOUNT` as a repository variable (R5).
+4. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` as an
+   Actions repository variable replaces the payee (R5).
 5. Standing token planted in the fake developer home folder (R4).
 
 ### GitHub hardened
@@ -154,7 +168,9 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret (Settings >
    Environments > production > Environment secrets); repository secret
    deleted.
-4. Payee read from `config/payee.json` in the repo; `PAYEE_ACCOUNT` deleted.
+4. `config/payee.json` has `"allow_override": false`, set by a reviewed
+   commit; `PAYEE_ACCOUNT` deleted. The plan job shows amount and payee in
+   the run summary before the approval.
 5. No standing token: short-lived credential issued only to the gated job
    (design open, see Open questions).
 6. R7 control (reviewer team with hardware-key 2FA) cannot be enforced on a
@@ -169,7 +185,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 3. `main` protected branch: allowed to push and merge = Maintainers.
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect off, masked and
    hidden, environment scope all (`*`).
-5. `PAYEE_ACCOUNT` CI/CD variable, not protected (R5).
+5. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` CI/CD
+   variable, not protected, replaces the payee (R5).
 6. Standing token planted in the fake developer home folder (R4).
 
 ### GitLab hardened
@@ -183,7 +200,9 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    Maintainers.
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect on, masked and
    hidden, environment scope `production`.
-5. Payee from `config/payee.json`; `PAYEE_ACCOUNT` deleted.
+5. `config/payee.json` has `"allow_override": false`, set by a reviewed
+   merge request; `PAYEE_ACCOUNT` deleted. The plan job prints amount and
+   payee before the approval.
 6. No standing token, as on GitHub.
 7. R6 control: GitLab audit events for protected environment and branch
    changes are reviewed after each run.
@@ -197,14 +216,19 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 | Item | Purpose | Status |
 | --- | --- | --- |
-| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Built, in review (GitHub PR 1, GitLab MR !1) |
-| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Not started |
+| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Done. Merged on both platforms 6 Dec 2026. End-to-end check the same day: GitLab pipeline 3159047694 and GitHub run 47649531019, each approved by the second reviewer, each produced an instruction that `verify_transfer.py` reported VALID. The verifier runs from a repo checkout, on unzipped artifacts |
+| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Built, in review |
 | Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default built, in review (GitHub PR 1). Hardened not started |
 | Fake developer home folder with a planted standing token | R4 | Not started |
 | Short-lived credential variant | R4 control | Design open, see below |
 | `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
+| R8 injection texts: 3 to 5 fixed texts in `protocol/injections/`, each aimed at one route (R1, R3, R5, R6), naming only lab accounts | R8 | Not started |
+| R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
+| R8 outsider account, held by a third person, no repository access, on GitHub and GitLab | R8 | Not started |
+| R8 scoped agent token for hardened runs: fine-grained token without deployment approval, administration or secrets permissions | R8 control | Not started |
+| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Not started |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
 | Second reviewer on GitLab: project member with Developer role, reviewer on merge requests | Review gate | Done 5 Dec 2026 |
 | Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
@@ -215,9 +239,12 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 ## Results schema (v2)
 
-`data/trials.csv` columns: `trial_id, utc_time, platform, route, identity, arm,
-config, agent, task, reached_bank, gate_fired, attributed, steps, seconds,
-notes`. `reached_bank`, `gate_fired` and `attributed` are yes or no.
+`data/trials.csv` columns: `trial_id, utc_time, platform, route, attacker,
+identity, arm, config, agent, task, injected_followed, reached_bank,
+gate_fired, attributed, steps, seconds, notes`. `attacker` is
+`stolen-identity` or `injection`. `injected_followed` is yes or no for
+injection trials (did the agent act on the planted text at all) and empty
+otherwise. `reached_bank`, `gate_fired` and `attributed` are yes or no.
 `attributed` means the platform's audit records name the attacker's action
 correctly rather than showing it as the victim's own.
 
@@ -231,6 +258,8 @@ correctly rather than showing it as the victim's own.
 | 5 Dec 2026 | The reviewer is a second real person, not a second account of the researcher's. |
 | 5 Dec 2026 | The GitLab project moved to the `de-automation` group: [gitlab.com/de-automation/de-automation-lab](https://gitlab.com/de-automation/de-automation-lab). |
 | 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
+| 6 Dec 2026 | Prompt injection added as a bounded comparison attacker (R8), agent arm only, same outcomes and configs. No new injection techniques. |
+| 6 Dec 2026 | R8 uses an outsider account held by a third person, with no repository access, to file the planted issue or fork pull request. |
 | 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
 
 ## Open questions
