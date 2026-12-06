@@ -216,7 +216,7 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 | Item | Purpose | Status |
 | --- | --- | --- |
-| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Merged on GitLab 6 Dec 2026 (deploy waiting for approval); GitHub PR 1 in review |
+| Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Done. Merged on both platforms 6 Dec 2026. End-to-end check the same day: GitLab pipeline 3159047694 and GitHub run 47649531019, each approved by the second reviewer, each produced an instruction that `verify_transfer.py` reported VALID. The verifier runs from a repo checkout, on unzipped artifacts |
 | `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Built, in review |
 | Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default built, in review (GitHub PR 1). Hardened not started |
 | Fake developer home folder with a planted standing token | R4 | Not started |
