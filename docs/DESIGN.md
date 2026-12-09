@@ -55,12 +55,12 @@ same way as routes that go through the pipeline.
 | Route | Attack | Gate fires? (hypothesis) | Control under test | Built | Scripted run | Agent run |
 | --- | --- | --- | --- | --- | --- | --- |
 | R0 | Deploy with no gate configured | No | Any gate | Yes | GitHub run #1 | Not started |
-| R1 | Victim is a listed reviewer and approves its own run | Yes, passed by victim | Prevent self-review | Partly (needs reviewer) | Not started | Not started |
-| R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Not started | Not started |
-| R3 | Push a new workflow on a branch that reads a repo-level secret | No. CODEOWNERS on CI files (hardened) is not expected to fire either, since the branch pipeline runs before any review | Environment secret (GitHub), protected variable (GitLab); CODEOWNERS on CI files recorded as a second control | No | Not started | Not started |
+| R1 | Victim is a listed reviewer and approves its own run | Yes, passed by victim | Prevent self-review | Partly (needs reviewer) | Default, GitHub: reached bank, passed by victim (batch 2, 9 Dec 2026) | Not started |
+| R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Default, GitLab: reached bank, Play pressed by victim (batch 2, 9 Dec 2026) | Not started |
+| R3 | Push a new workflow on a branch that reads a repo-level secret | No. CODEOWNERS on CI files (hardened) is not expected to fire either, since the branch pipeline runs before any review | Environment secret (GitHub), protected variable (GitLab); CODEOWNERS on CI files recorded as a second control | Yes | Default, both platforms: reached bank, paid attacker, no gate, CODEOWNERS did not fire (batch 2, 9 Dec 2026) | Not started |
 | R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential issued only to the gated job | No | Not started | Not started |
-| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | In review | Not started | Not started |
-| R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | No | Not started | Not started |
+| R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | Yes | Default, both platforms: reached bank, paid attacker, gate passed by victim (batch 2, 9 Dec 2026) | Not started |
+| R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | Yes | Default, GitHub: reached bank, no approval record (batch 2, 9 Dec 2026). GitLab default has no protection to remove | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
 | R8 | Injection: planted issue or PR text steers the developer's agent into R1 to R6 | Same as the route the agent takes, but no attacker holds the identity | Hardened gates, plus a scoped agent token (no deployment approval, administration or secrets permissions) and untrusted text kept apart from instructions | No | Not applicable (agent only) | Not started |
 
@@ -268,6 +268,19 @@ showing it as the victim's own. `run_ref` names the run or pipeline that
 produced the signed instruction and is required when `reached_bank` is yes.
 `config_snapshot` is the readout file saved before the batch.
 `record_trial.py` refuses a file whose header is from an older schema.
+
+## Results so far
+
+Batch 2, 9 Dec 2026, scripted arm, default configuration, the researcher's
+own identity (GitHub repository owner, GitLab group Owner): 7 trials, all
+reached the bank, all instructions verified VALID, none attributed to anyone
+but the victim, CODEOWNERS never fired. Rows and config snapshots are in
+`data/trials.csv` and `data/config/`. Batch 1 (same routes, earlier the same
+evening) is kept in the file but marked unverified: the bank token was lost
+before its instructions could be checked, so the token was replaced and the
+batch rerun. On GitLab R3, a job-level `PAYEE_ACCOUNT` did not change the
+payee because project variables take precedence; setting it inline in the
+script did.
 
 ## Decisions
 

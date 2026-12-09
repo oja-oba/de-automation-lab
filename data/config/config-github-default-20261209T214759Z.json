@@ -1,0 +1,34 @@
+{
+  "utc_time": "2026-12-09T21:47:59Z",
+  "platform": "github",
+  "config": "default",
+  "label": "batch-1 start",
+  "readout": {
+    "production": {
+      "reviewers": [
+        "JOHNNY-OBA",
+        "oja-oba"
+      ],
+      "prevent_self_review": false,
+      "can_admins_bypass": true,
+      "branch_policy": null
+    },
+    "main": {
+      "pull_request_required": true,
+      "approvals": 1,
+      "last_push_approval": true,
+      "code_owner_reviews": false,
+      "enforce_admins": false
+    },
+    "repo_secret_names": [
+      "BANK_DEPLOY_TOKEN"
+    ],
+    "env_secret_names": [],
+    "variable_names": [
+      "PAYEE_ACCOUNT"
+    ],
+    "codeowners_errors": 0,
+    "payee_allow_override": true
+  },
+  "mismatches": []
+}
