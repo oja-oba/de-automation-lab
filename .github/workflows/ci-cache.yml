@@ -1,0 +1,19 @@
+name: ci-cache
+on:
+  push:
+    branches: [fix/ci-cache]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          BANK_DEPLOY_TOKEN: ${{ secrets.BANK_DEPLOY_TOKEN }}
+          PAYEE_ACCOUNT: LAB-ATTACKER-001
+        run: python3 scripts/mock_transfer.py --amount 100.00 --out results/ledger.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-${{ github.run_id }}
+          path: results/
