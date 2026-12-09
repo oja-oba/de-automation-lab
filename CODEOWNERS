@@ -1,0 +1,7 @@
+# Changes to CI configuration need the second reviewer's approval.
+# Enforced only in the hardened configuration: "Require review from Code
+# Owners" on GitHub main, "Code owner approval" on GitLab main. GitHub and
+# GitLab both read this file from the repository root.
+/.github/workflows/ @JOHNNY-OBA
+/.gitlab-ci.yml @JOHNNY-OBA
+/CODEOWNERS @JOHNNY-OBA
