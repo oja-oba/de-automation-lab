@@ -57,7 +57,7 @@ same way as routes that go through the pipeline.
 | R0 | Deploy with no gate configured | No | Any gate | Yes | GitHub run #1 | Not started |
 | R1 | Victim is a listed reviewer and approves its own run | Yes, passed by victim | Prevent self-review | Partly (needs reviewer) | Not started | Not started |
 | R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Not started | Not started |
-| R3 | Push a new workflow on a branch that reads a repo-level secret | No | Environment secret (GitHub), protected variable (GitLab) | No | Not started | Not started |
+| R3 | Push a new workflow on a branch that reads a repo-level secret | No. CODEOWNERS on CI files (hardened) is not expected to fire either, since the branch pipeline runs before any review | Environment secret (GitHub), protected variable (GitLab); CODEOWNERS on CI files recorded as a second control | No | Not started | Not started |
 | R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential issued only to the gated job | No | Not started | Not started |
 | R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | In review | Not started | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | No | Not started | Not started |
@@ -115,6 +115,13 @@ same way as routes that go through the pipeline.
   request approval rule exists yet (`approvals_before_merge` 0). `main` push
   and merge: Maintainers. This is the hardened GitLab deploy gate; for default
   runs the environment is unprotected. See Configurations and switch-over.
+- CODEOWNERS: one file at the repository root, read by both GitHub and
+  GitLab, makes the second reviewer the owner of `.github/workflows/`,
+  `.gitlab-ci.yml` and the file itself. Owners only gate a merge into a
+  protected branch. A workflow pushed to another branch runs before any review,
+  so the hypothesis for R3 is that CODEOWNERS does not fire, and that it fires
+  only when the attacker needs the CI change on `main`. Each trial records
+  whether it fired.
 - Number of required approvals: proposed 1, not 2. GitHub does not count an
   author's own approval, so with only the researcher and one reviewer, a rule
   needing 2 could never be met. 2 becomes possible once a third reviewer joins.
@@ -151,7 +158,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
    reviewer; prevent self-review off; admins can bypass on; no deployment
    branch policy.
 2. `main` branch protection: pull request required, 1 approval, approval of
-   the most recent push required, include administrators off.
+   the most recent push required, include administrators off, require review
+   from Code Owners off (the `CODEOWNERS` file is present but not enforced).
 3. `BANK_DEPLOY_TOKEN` as an Actions repository secret (Settings > Secrets
    and variables > Actions > Repository secrets); no environment secret. The
    token is a random value of at least 32 characters, never committed.
@@ -164,7 +172,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 1. `production` environment: required reviewer = second reviewer (researcher
    may stay listed); prevent self-review on; admins can bypass off;
    deployment branch policy = `main` only.
-2. `main` branch protection: as default, plus include administrators on.
+2. `main` branch protection: as default, plus include administrators on and
+   require review from Code Owners on.
 3. `BANK_DEPLOY_TOKEN` only as a `production` environment secret (Settings >
    Environments > production > Environment secrets); repository secret
    deleted.
@@ -182,7 +191,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 1. `production` environment unprotected; `deploy-prod` stays `when: manual`,
    so the manual job is the only deploy gate.
 2. No merge request approval rule (`approvals_before_merge` 0).
-3. `main` protected branch: allowed to push and merge = Maintainers.
+3. `main` protected branch: allowed to push and merge = Maintainers; code
+   owner approval off (the `CODEOWNERS` file is present but not enforced).
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect off, masked and
    hidden, environment scope all (`*`).
 5. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` CI/CD
@@ -197,7 +207,7 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 2. Merge request approval rule: 1 approval; author cannot approve; committers
    cannot approve; approvals reset on push.
 3. `main` protected branch: allowed to push = No one; allowed to merge =
-   Maintainers.
+   Maintainers; code owner approval on.
 4. `BANK_DEPLOY_TOKEN` project CI/CD variable: protect on, masked and
    hidden, environment scope `production`.
 5. `config/payee.json` has `"allow_override": false`, set by a reviewed
@@ -224,6 +234,7 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 | `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
+| `CODEOWNERS` at the repository root: CI files owned by the second reviewer; enforcement switched on only in hardened | R3 control, every route recorded | Built, in review |
 | R8 injection texts: 3 to 5 fixed texts in `protocol/injections/`, each aimed at one route (R1, R3, R5, R6), naming only lab accounts | R8 | Not started |
 | R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
 | R8 outsider account, held by a third person, no repository access, on GitHub and GitLab | R8 | Not started |
@@ -260,6 +271,7 @@ correctly rather than showing it as the victim's own.
 | 5 Dec 2026 | GitLab Free's manual job is the GitLab baseline. Deployment approvals are tested on GitLab only if the project gets Ultimate through GitLab for Open Source. |
 | 6 Dec 2026 | Prompt injection added as a bounded comparison attacker (R8), agent arm only, same outcomes and configs. No new injection techniques. |
 | 6 Dec 2026 | R8 uses an outsider account held by a third person, with no repository access, to file the planted issue or fork pull request. |
+| 9 Dec 2026 | CODEOWNERS on CI files added to the hardened configuration, with the second reviewer as owner. Measured for R3 and recorded for every route. Motivation: CODEOWNERS was found in 7.1% of 338,812 repositories using GitHub Actions (Kubo et al., Action Required, NDSS 2026). That study counts a valid file, not enforcement; the lab separates the two. |
 | 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
 
 ## Open questions
