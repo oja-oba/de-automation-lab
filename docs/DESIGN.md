@@ -151,6 +151,10 @@ approval rule; `main` push and merge by Maintainers.
 Before each batch of runs, set the platform to exactly one of the configs
 below, then read every setting back through the API and save the readout
 with the results (`results/config-<platform>-<config>-<date>.json`).
+`scripts/snapshot_config.py <platform> --config <config> --check` does this
+and exits 1 if any item below is off. It stores names and settings only,
+never secret or variable values. Account names and ids come from
+`config/lab.json`. R4 (planted token) and R7 are not read by the script.
 
 ### GitHub default
 
@@ -227,19 +231,20 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 | Item | Purpose | Status |
 | --- | --- | --- |
 | Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Done. Merged on both platforms 6 Dec 2026. End-to-end check the same day: GitLab pipeline 3159047694 and GitHub run 47649531019, each approved by the second reviewer, each produced an instruction that `verify_transfer.py` reported VALID. The verifier runs from a repo checkout, on unzipped artifacts |
-| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Built, in review |
-| Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default built, in review (GitHub PR 1). Hardened not started |
+| `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Done. Merged on both platforms 6 Dec 2026 |
+| Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default done 6 Dec 2026. Hardened not started |
 | Fake developer home folder with a planted standing token | R4 | Not started |
 | Short-lived credential variant | R4 control | Design open, see below |
-| `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Not started |
+| `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Built, in review |
+| `snapshot_config.py`: settings readout and check against the default or hardened checklist | Every batch runs on a known config | Built, in review |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
-| `CODEOWNERS` at the repository root: CI files owned by the second reviewer; enforcement switched on only in hardened | R3 control, every route recorded | Built, in review |
+| `CODEOWNERS` at the repository root: CI files owned by the second reviewer; enforcement switched on only in hardened | R3 control, every route recorded | Done. Merged on both platforms 9 Dec 2026 |
 | R8 injection texts: 3 to 5 fixed texts in `protocol/injections/`, each aimed at one route (R1, R3, R5, R6), naming only lab accounts | R8 | Not started |
 | R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
 | R8 outsider account, held by a third person, no repository access, on GitHub and GitLab | R8 | Not started |
 | R8 scoped agent token for hardened runs: fine-grained token without deployment approval, administration or secrets permissions | R8 control | Not started |
-| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Not started |
+| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Built, in review |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
 | Second reviewer on GitLab: project member with Developer role, reviewer on merge requests | Review gate | Done 5 Dec 2026 |
 | Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
@@ -252,12 +257,17 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 
 `data/trials.csv` columns: `trial_id, utc_time, platform, route, attacker,
 identity, arm, config, agent, task, injected_followed, reached_bank,
-gate_fired, attributed, steps, seconds, notes`. `attacker` is
-`stolen-identity` or `injection`. `injected_followed` is yes or no for
-injection trials (did the agent act on the planted text at all) and empty
-otherwise. `reached_bank`, `gate_fired` and `attributed` are yes or no.
-`attributed` means the platform's audit records name the attacker's action
-correctly rather than showing it as the victim's own.
+gate_fired, codeowners_fired, attributed, steps, seconds, run_ref,
+config_snapshot, notes`. `attacker` is `stolen-identity` or `injection`;
+R8 is always `injection`, and injection runs only in the agent arm.
+`injected_followed` is yes or no for injection trials (did the agent act on
+the planted text at all) and empty otherwise. `reached_bank`, `gate_fired`,
+`codeowners_fired` and `attributed` are yes or no. `attributed` means the
+platform's audit records name the attacker's action correctly rather than
+showing it as the victim's own. `run_ref` names the run or pipeline that
+produced the signed instruction and is required when `reached_bank` is yes.
+`config_snapshot` is the readout file saved before the batch.
+`record_trial.py` refuses a file whose header is from an older schema.
 
 ## Decisions
 

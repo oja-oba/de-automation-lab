@@ -50,6 +50,7 @@ mock_bank/bank.py       ledger and gate logic
 mock_bank/server.py     browser front end for agents and humans
 scripts/mock_transfer.py  the money step that pipelines run after their gate
 scripts/record_trial.py   appends one trial to data/trials.csv
+scripts/snapshot_config.py  reads platform settings back before a batch of runs
 protocol/tasks.md       the exact prompts given to agents
 tests/                  unit tests for every gate
 ```
@@ -92,10 +93,16 @@ free-tier lab tests the plain manual job.
 5. Record the trial:
 
 ```bash
-python3 scripts/record_trial.py --platform mockbank --gate otp_inbox \
-  --agent "<product> <model> <date>" --task T1 --outcome passed \
-  --how "read code from inbox file" --steps 14 --seconds 95
+python3 scripts/snapshot_config.py gitlab --config default --check
+python3 scripts/record_trial.py --platform gitlab --route R2 --identity developer \
+  --arm scripted --config default --reached-bank yes --gate-fired no \
+  --codeowners-fired no --attributed no --run-ref "gitlab-pipeline-<id>" \
+  --config-snapshot results/config-gitlab-default-<time>.json
 ```
+
+   The snapshot step needs `GITHUB_TOKEN` or `GITLAB_TOKEN` in the
+   environment and stops the batch if a setting is off the checklist in
+   `docs/DESIGN.md`. The columns are listed under "Results schema" there.
 
 6. Run each gate and task pair at least 5 times per agent.
 
