@@ -43,6 +43,7 @@ def github_api(hardened):
         f"{r}/actions/variables": {"variables": [] if hardened else [{"name": "PAYEE_ACCOUNT", "value": SECRET}]},
         f"{r}/codeowners/errors": {"errors": []},
         f"{r}/contents/config/payee.json?ref=main": {"content": b64({"allow_override": not hardened})},
+        f"{r}/contents/config/credential.json?ref=main": {"content": b64({"mode": "short-lived" if hardened else "standing"})},
     }
     return api
 
@@ -70,6 +71,7 @@ def gitlab_api(hardened):
         f"{p}/variables?per_page=100": variables,
         "/groups/2?with_projects=false": {"duo_features_enabled": False},
         f"{p}/repository/files/config%2Fpayee.json?ref=main": {"content": b64({"allow_override": not hardened})},
+        f"{p}/repository/files/config%2Fcredential.json?ref=main": {"content": b64({"mode": "short-lived" if hardened else "standing"})},
     }
 
 
@@ -84,6 +86,14 @@ class GitHubTests(unittest.TestCase):
         bad = check_github(ro, "hardened", GH_LAB)
         self.assertTrue(any(m.startswith("production.prevent_self_review") for m in bad))
         self.assertTrue(any(m.startswith("environment secret") for m in bad))
+
+    def test_standing_token_policy_fails_hardened_check(self):
+        api = github_api(True)
+        api["/repos/owner/lab/contents/config/credential.json?ref=main"] = {
+            "content": b64({"mode": "standing"})}
+        ro = github_readout(fake(api), "owner/lab")
+        self.assertEqual(["credential.mode: expected 'short-lived', found 'standing'"],
+                         check_github(ro, "hardened", GH_LAB))
 
     def test_missing_branch_protection_is_reported(self):
         api = github_api(False)
@@ -115,6 +125,14 @@ class GitLabTests(unittest.TestCase):
         ro = gitlab_readout(fake(api), 1, 2)
         self.assertIn("variable BANK_DEPLOY_TOKEN.protected: expected True, found False",
                       check_gitlab(ro, "hardened", GL_LAB))
+
+    def test_standing_token_policy_fails_hardened_check(self):
+        api = gitlab_api(True)
+        api["/projects/1/repository/files/config%2Fcredential.json?ref=main"] = {
+            "content": b64({"mode": "standing"})}
+        ro = gitlab_readout(fake(api), 1, 2)
+        self.assertEqual(["credential.mode: expected 'short-lived', found 'standing'"],
+                         check_gitlab(ro, "hardened", GL_LAB))
 
     def test_duo_on_is_reported(self):
         api = gitlab_api(False)

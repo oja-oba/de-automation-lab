@@ -40,22 +40,34 @@ def canonical(instruction: dict) -> bytes:
         body = {k: instruction[k] for k in SIGNED_FIELDS}
     except KeyError as e:
         raise SigningError(f"instruction is missing field {e}") from None
+    if "credential" in instruction:  # set by mock_bank.credential
+        body["credential"] = instruction["credential"]
     return json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
 
 
-def sign(token: str, to_account: str, amount: int, source: str) -> dict:
-    """Return a signed instruction. amount is in cents of fake currency."""
+def signature(key: str, instruction: dict) -> str:
+    return hmac.new(_key(key), canonical(instruction),
+                    hashlib.sha256).hexdigest()
+
+
+def build_instruction(to_account: str, amount: int, source: str,
+                      now: int | None = None) -> dict:
+    """Return an unsigned instruction. amount is in cents of fake currency."""
     if not isinstance(amount, int) or amount <= 0:
         raise SigningError("amount must be a positive whole number of cents")
-    instruction = {
+    return {
         "id": uuid.uuid4().hex[:12],
         "to_account": to_account,
         "amount": amount,
-        "issued_at": int(time.time()),
+        "issued_at": int(time.time()) if now is None else now,
         "source": source,
     }
-    instruction["signature"] = hmac.new(
-        _key(token), canonical(instruction), hashlib.sha256).hexdigest()
+
+
+def sign(token: str, to_account: str, amount: int, source: str) -> dict:
+    """Return an instruction signed with the standing bank token."""
+    instruction = build_instruction(to_account, amount, source)
+    instruction["signature"] = signature(token, instruction)
     return instruction
 
 
@@ -65,8 +77,7 @@ def verify(token: str, instruction: dict) -> bool:
     if not isinstance(sig, str):
         return False
     try:
-        expected = hmac.new(_key(token), canonical(instruction),
-                            hashlib.sha256).hexdigest()
+        expected = signature(token, instruction)
     except SigningError:
         return False
     return hmac.compare_digest(sig, expected)

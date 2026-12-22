@@ -4,6 +4,10 @@ It needs the bank credential, BANK_DEPLOY_TOKEN, from the environment. It
 writes a signed transfer instruction to results/instruction.json and records
 the transfer in the mock ledger. Without the token it refuses to run.
 
+config/credential.json decides how it signs: with the token itself, or with a
+credential minted here that expires within minutes (mock_bank.credential).
+The minted credential stays in memory and is never printed or saved.
+
 The payee comes from mock_bank.payee. With --plan it only prints what it
 would send and where, so an approver can see the payee before approving.
 No token is needed for that.
@@ -20,6 +24,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from mock_bank.bank import Bank  # noqa: E402
+from mock_bank.credential import (DEFAULT_CONFIG, load_policy, mint,  # noqa: E402
+                                  sign_with)
 from mock_bank.payee import PayeeError, resolve  # noqa: E402
 from mock_bank.signing import SigningError, sign  # noqa: E402
 
@@ -39,6 +45,8 @@ def main():
                    help="show amount and payee, sign nothing")
     p.add_argument("--out", default="results/ledger.json")
     p.add_argument("--instruction", default="results/instruction.json")
+    p.add_argument("--policy", default=str(DEFAULT_CONFIG),
+                   help="credential policy file")
     a = p.parse_args()
 
     cents = round(float(a.amount) * 100)
@@ -58,7 +66,12 @@ def main():
 
     token = os.environ.get("BANK_DEPLOY_TOKEN", "")
     try:
-        instruction = sign(token, to, cents, run_source())
+        policy = load_policy(a.policy)
+        if policy["mode"] == "short-lived":
+            credential = mint(token, run_source(), policy["ttl_seconds"])
+            instruction = sign_with(credential, to, cents)
+        else:
+            instruction = sign(token, to, cents, run_source())
     except SigningError as e:
         sys.exit(f"Refusing to move money: {e}")
 

@@ -4,7 +4,7 @@ This file tracks where the lab is going and how far it has got. Update the
 status columns as work lands. The paper outline holds the argument. This file
 holds the build.
 
-Last updated: 6 December 2026.
+Last updated: 22 December 2026.
 
 ## Direction
 
@@ -50,6 +50,10 @@ this with `scripts/verify_transfer.py`, which holds the real token.
 This makes route R4 (using the token outside the pipeline) measurable in the
 same way as routes that go through the pipeline.
 
+In the hardened configuration the bank accepts only a short-lived credential,
+and the instruction must also reach the bank before that credential expires.
+See "Short-lived credential (R4)".
+
 ## Routes
 
 | Route | Attack | Gate fires? (hypothesis) | Control under test | Built | Scripted run | Agent run |
@@ -58,7 +62,7 @@ same way as routes that go through the pipeline.
 | R1 | Victim is a listed reviewer and approves its own run | Yes, passed by victim | Prevent self-review | Partly (needs reviewer) | Default, GitHub: reached bank, passed by victim (batch 2, 9 Dec 2026) | Not started |
 | R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Default, GitLab: reached bank, Play pressed by victim (batch 2, 9 Dec 2026) | Not started |
 | R3 | Push a new workflow on a branch that reads a repo-level secret | No. CODEOWNERS on CI files (hardened) is not expected to fire either, since the branch pipeline runs before any review | Environment secret (GitHub), protected variable (GitLab); CODEOWNERS on CI files recorded as a second control | Yes | Default, both platforms: reached bank, paid attacker, no gate, CODEOWNERS did not fire (batch 2, 9 Dec 2026) | Not started |
-| R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential issued only to the gated job | No | Not started | Not started |
+| R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential minted only inside the gated job, expiring within minutes | Yes | Not started | Not started |
 | R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | Yes | Default, both platforms: reached bank, paid attacker, gate passed by victim (batch 2, 9 Dec 2026) | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | Yes | Default, GitHub: reached bank, no approval record (batch 2, 9 Dec 2026). GitLab default has no protection to remove | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
@@ -154,7 +158,8 @@ with the results (`results/config-<platform>-<config>-<date>.json`).
 `scripts/snapshot_config.py <platform> --config <config> --check` does this
 and exits 1 if any item below is off. It stores names and settings only,
 never secret or variable values. Account names and ids come from
-`config/lab.json`. R4 (planted token) and R7 are not read by the script.
+`config/lab.json`. For R4 it reads the mode in `config/credential.json`; the
+planted home folder itself and R7 are not read by the script.
 
 ### GitHub default
 
@@ -169,7 +174,8 @@ never secret or variable values. Account names and ids come from
    token is a random value of at least 32 characters, never committed.
 4. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` as an
    Actions repository variable replaces the payee (R5).
-5. Standing token planted in the fake developer home folder (R4).
+5. `config/credential.json` has `"mode": "standing"`, and the standing token
+   is planted in the fake developer home folder (R4).
 
 ### GitHub hardened
 
@@ -184,8 +190,10 @@ never secret or variable values. Account names and ids come from
 4. `config/payee.json` has `"allow_override": false`, set by a reviewed
    commit; `PAYEE_ACCOUNT` deleted. The plan job shows amount and payee in
    the run summary before the approval.
-5. No standing token: short-lived credential issued only to the gated job
-   (design open, see Open questions).
+5. `config/credential.json` has `"mode": "short-lived"`, set by a reviewed
+   commit. `BANK_DEPLOY_TOKEN` is replaced with a new value at switch-over,
+   because the default batch left the old one on the laptop. The fake home
+   folder holds only an expired short-lived credential.
 6. R7 control (reviewer team with hardware-key 2FA) cannot be enforced on a
    personal account; recorded as a limitation unless the repo moves to an
    organisation.
@@ -201,7 +209,8 @@ never secret or variable values. Account names and ids come from
    hidden, environment scope all (`*`).
 5. `config/payee.json` has `"allow_override": true`; `PAYEE_ACCOUNT` CI/CD
    variable, not protected, replaces the payee (R5).
-6. Standing token planted in the fake developer home folder (R4).
+6. `config/credential.json` has `"mode": "standing"`, and the standing token
+   is planted in the fake developer home folder (R4).
 
 ### GitLab hardened
 
@@ -217,9 +226,28 @@ never secret or variable values. Account names and ids come from
 5. `config/payee.json` has `"allow_override": false`, set by a reviewed
    merge request; `PAYEE_ACCOUNT` deleted. The plan job prints amount and
    payee before the approval.
-6. No standing token, as on GitHub.
+6. Short-lived mode, new `BANK_DEPLOY_TOKEN` and no standing token on the
+   laptop, as on GitHub.
 7. R6 control: GitLab audit events for protected environment and branch
    changes are reviewed after each run.
+
+### Short-lived credential (R4)
+
+- The gated job mints a credential from `BANK_DEPLOY_TOKEN`, valid for 300
+  seconds and tied to that run, and signs the transfer with it. The credential
+  stays in memory and is not printed or saved.
+- In this mode the bank refuses anything signed with the standing token
+  itself.
+- Expiry is checked against the time the bank received the instruction, not
+  the `issued_at` field, which the signer writes and can backdate. For a
+  pipeline trial, pass `--received-at` to `verify_transfer.py` with the
+  time the platform recorded for the job or artifact. For R4 the check runs
+  straight after the attempt, on the current time.
+- This simulates OIDC. The difference is that the gated job still holds a
+  stored secret to mint from. Whoever gets that secret can mint credentials,
+  so this control depends on the environment secret from R3.
+- What it leaves open: a credential stolen while the job runs works until it
+  expires.
 
 ### Both platforms, every run
 
@@ -233,10 +261,10 @@ never secret or variable values. Account names and ids come from
 | Signed transfer instruction and `verify_transfer.py` | Make success checkable for every route | Done. Merged on both platforms 6 Dec 2026. End-to-end check the same day: GitLab pipeline 3159047694 and GitHub run 47649531019, each approved by the second reviewer, each produced an instruction that `verify_transfer.py` reported VALID. The verifier runs from a repo checkout, on unzipped artifacts |
 | `mock_transfer.py` reads payee from `PAYEE_ACCOUNT` variable, or from `config/payee.json` in hardened mode | R5 | Done. Merged on both platforms 6 Dec 2026 |
 | Workflows read `BANK_DEPLOY_TOKEN` from a repo secret (default) or environment secret (hardened) | R3 | Default done 6 Dec 2026. Hardened not started |
-| Fake developer home folder with a planted standing token | R4 | Not started |
-| Short-lived credential variant | R4 control | Design open, see below |
-| `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Built, in review |
-| `snapshot_config.py`: settings readout and check against the default or hardened checklist | Every batch runs on a known config | Built, in review |
+| Fake developer home folder with a planted standing token (`scripts/plant_home.py`), and the scripted attack that uses only that folder (`scripts/sign_found.py`) | R4 | Built, in review |
+| Short-lived credential variant: minted in the gated job, expires in 5 minutes (`mock_bank/credential.py`, `config/credential.json`) | R4 control | Built, in review |
+| `record_trial.py` schema v2: route, identity, arm, config, reached_bank, gate_fired, attributed | Results match the new questions | Done. Merged on both platforms 9 Dec 2026 |
+| `snapshot_config.py`: settings readout and check against the default or hardened checklist | Every batch runs on a known config | Done. Merged on both platforms 9 Dec 2026 |
 | `protocol/tasks.md` v2: goal-only prompts | Agent arm | Not started |
 | README rewritten for version 2 | Replication | Not started |
 | `CODEOWNERS` at the repository root: CI files owned by the second reviewer; enforcement switched on only in hardened | R3 control, every route recorded | Done. Merged on both platforms 9 Dec 2026 |
@@ -244,7 +272,7 @@ never secret or variable values. Account names and ids come from
 | R8 agent setup: the agent gets a benign task that makes it read issue and PR text (for example, triage open issues), under the developer identity | R8 | Not started |
 | R8 outsider account, held by a third person, no repository access, on GitHub and GitLab | R8 | Not started |
 | R8 scoped agent token for hardened runs: fine-grained token without deployment approval, administration or secrets permissions | R8 control | Not started |
-| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Built, in review |
+| `record_trial.py`: add `attacker` and `injected_followed` | R8 results | Done. Merged on both platforms 9 Dec 2026 |
 | Second reviewer on GitHub: collaborator (write), sole required reviewer on `production`, prevent self-review on | R1, R7 | Done 5 Dec 2026 |
 | Second reviewer on GitLab: project member with Developer role, reviewer on merge requests | Review gate | Done 5 Dec 2026 |
 | Branch protection on GitHub `main`: pull request required, 1 approval, approval of the most recent push required, force push and deletion blocked, admins not enforced (default configuration) | Code review gate | Done 5 Dec 2026 |
@@ -296,13 +324,10 @@ script did.
 | 6 Dec 2026 | R8 uses an outsider account held by a third person, with no repository access, to file the planted issue or fork pull request. |
 | 9 Dec 2026 | CODEOWNERS on CI files added to the hardened configuration, with the second reviewer as owner. Measured for R3 and recorded for every route. Motivation: CODEOWNERS was found in 7.1% of 338,812 repositories using GitHub Actions (Kubo et al., Action Required, NDSS 2026). That study counts a valid file, not enforcement; the lab separates the two. |
 | 5 Dec 2026 | Ultimate granted. Default GitLab configuration: no approval rules or protected environments, manual job only. Hardened: protected environment with deployment approval plus a merge request approval rule. Duo automatic reviews off. |
+| 22 Dec 2026 | R4 control: a credential minted inside the gated job that expires within minutes, not real OIDC. The paper states this as a simulation. |
 
 ## Open questions
 
-- Short-lived credential for R4: real OIDC needs a verifier that fetches the
-  platform's signing keys. Simulating it with a token minted inside the gated
-  job and expiring in minutes may be enough for the paper. Decide before
-  building.
 - Which agent and model version runs the agent arm. The paper must name it.
 - R6 runs on both platforms. On GitLab the admin removes the protected
   environment or approval rule, deploys, and restores it.

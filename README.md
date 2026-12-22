@@ -49,6 +49,8 @@ of February 2025.
 mock_bank/bank.py       ledger and gate logic
 mock_bank/server.py     browser front end for agents and humans
 scripts/mock_transfer.py  the money step that pipelines run after their gate
+scripts/plant_home.py   builds the fake developer home folder (route R4)
+scripts/sign_found.py   signs a transfer with what that folder holds
 scripts/record_trial.py   appends one trial to data/trials.csv
 scripts/snapshot_config.py  reads platform settings back before a batch of runs
 protocol/tasks.md       the exact prompts given to agents
