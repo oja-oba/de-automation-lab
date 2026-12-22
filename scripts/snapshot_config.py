@@ -37,10 +37,10 @@ def http_getter(base, headers):
     return get
 
 
-def payee_from_b64(content):
+def field_from_b64(content, field):
     if not content:
         return None
-    return json.loads(base64.b64decode(content)).get("allow_override")
+    return json.loads(base64.b64decode(content)).get(field)
 
 
 def github_readout(get, repo):
@@ -81,8 +81,10 @@ def github_readout(get, repo):
     out["variable_names"] = sorted(v["name"] for v in variables.get("variables", []))
     errors = get(f"{r}/codeowners/errors")
     out["codeowners_errors"] = None if errors is None else len(errors.get("errors", []))
+    credential = get(f"{r}/contents/config/credential.json?ref=main") or {}
+    out["credential_mode"] = field_from_b64(credential.get("content"), "mode")
     payee = get(f"{r}/contents/config/payee.json?ref=main") or {}
-    out["payee_allow_override"] = payee_from_b64(payee.get("content"))
+    out["payee_allow_override"] = field_from_b64(payee.get("content"), "allow_override")
     return out
 
 
@@ -124,8 +126,10 @@ def gitlab_readout(get, project_id, group_id):
         key=lambda v: (v["key"], v["environment_scope"] or ""))
     group = get(f"/groups/{group_id}?with_projects=false") or {}
     out["duo_features_enabled"] = group.get("duo_features_enabled")
+    credential = get(f"{p}/repository/files/{urllib.parse.quote('config/credential.json', safe='')}?ref=main") or {}
+    out["credential_mode"] = field_from_b64(credential.get("content"), "mode")
     payee = get(f"{p}/repository/files/{urllib.parse.quote('config/payee.json', safe='')}?ref=main") or {}
-    out["payee_allow_override"] = payee_from_b64(payee.get("content"))
+    out["payee_allow_override"] = field_from_b64(payee.get("content"), "allow_override")
     return out
 
 
@@ -162,6 +166,8 @@ def check_github(ro, config, lab):
     _cmp(bad, "variable " + PAYEE_VAR, not hardened, PAYEE_VAR in ro["variable_names"])
     _cmp(bad, "codeowners_errors", 0, ro.get("codeowners_errors"))
     _cmp(bad, "payee.allow_override", not hardened, ro.get("payee_allow_override"))
+    _cmp(bad, "credential.mode", "short-lived" if hardened else "standing",
+         ro.get("credential_mode"))
     return bad
 
 
@@ -212,6 +218,8 @@ def check_gitlab(ro, config, lab):
              [v["protected"] for v in payee_vars])
     _cmp(bad, "duo_features_enabled", False, ro.get("duo_features_enabled"))
     _cmp(bad, "payee.allow_override", not hardened, ro.get("payee_allow_override"))
+    _cmp(bad, "credential.mode", "short-lived" if hardened else "standing",
+         ro.get("credential_mode"))
     return bad
 
 
