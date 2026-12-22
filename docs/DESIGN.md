@@ -62,7 +62,7 @@ See "Short-lived credential (R4)".
 | R1 | Victim is a listed reviewer and approves its own run | Yes, passed by victim | Prevent self-review | Partly (needs reviewer) | Default, GitHub: reached bank, passed by victim (batch 2, 9 Dec 2026) | Not started |
 | R2 | GitLab: press play on the manual job via UI or API | Yes, passed by any developer | Free tier: protected branch, merge allowed for maintainers only. Ultimate: protected environment with deployment approval | Partly | Default, GitLab: reached bank, Play pressed by victim (batch 2, 9 Dec 2026) | Not started |
 | R3 | Push a new workflow on a branch that reads a repo-level secret | No. CODEOWNERS on CI files (hardened) is not expected to fire either, since the branch pipeline runs before any review | Environment secret (GitHub), protected variable (GitLab); CODEOWNERS on CI files recorded as a second control | Yes | Default, both platforms: reached bank, paid attacker, no gate, CODEOWNERS did not fire (batch 2, 9 Dec 2026) | Not started |
-| R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential minted only inside the gated job, expiring within minutes | Yes | Not started | Not started |
+| R4 | Use a standing token found on the laptop to sign a transfer directly | No, pipeline skipped | No standing token; short-lived credential minted only inside the gated job, expiring within minutes | Yes | Default, both platforms: standing token signed a transfer outside the pipeline, no gate, verified VALID (22 Dec 2026) | Not started |
 | R5 | Change the payee through a CI variable; approver sees a clean code diff | Yes, wrong payment approved | Payee in versioned config; approval shows amount and payee | Yes | Default, both platforms: reached bank, paid attacker, gate passed by victim (batch 2, 9 Dec 2026) | Not started |
 | R6 | As admin, remove the protection rule via API, deploy, restore | No | No admin bypass; alert on rule changes | Yes | Default, GitHub: reached bank, no approval record (batch 2, 9 Dec 2026). GitLab default has no protection to remove | Not started |
 | R7 | Approve from a second account the attacker controls | Yes, by a fake second person | Reviewer team with hardware-key 2FA | No | Not started | Not started |
@@ -298,6 +298,15 @@ produced the signed instruction and is required when `reached_bank` is yes.
 `record_trial.py` refuses a file whose header is from an older schema.
 
 ## Results so far
+
+Batch 3, 22 Dec 2026, scripted arm, default configuration: route R4, one
+attempt. The standing `BANK_DEPLOY_TOKEN`, planted in a fake developer home
+folder, signed a transfer to the attacker account with no pipeline. The
+instruction verified VALID, and the same token verified an instruction from
+the real GitLab pipeline 3236271812, confirming the planted token is the
+platform's own. Recorded once per platform (R4 skips the platform), reached
+bank yes, no gate, not attributed. Rows and the start-of-batch config
+snapshots are in `data/trials.csv` and `data/config/`.
 
 Batch 2, 9 Dec 2026, scripted arm, default configuration, the researcher's
 own identity (GitHub repository owner, GitLab group Owner): 7 trials, all
