@@ -1,0 +1,44 @@
+{
+  "utc_time": "2026-12-09T21:47:59Z",
+  "platform": "gitlab",
+  "config": "default",
+  "label": "batch-1 start",
+  "readout": {
+    "production": null,
+    "triggerer_can_approve": false,
+    "mr_approvals": {
+      "author_can_approve": false,
+      "committers_disabled": false,
+      "reset_on_push": true,
+      "rules": []
+    },
+    "main": {
+      "push_levels": [
+        40
+      ],
+      "merge_levels": [
+        40
+      ],
+      "code_owner_approval": false
+    },
+    "variables": [
+      {
+        "key": "BANK_DEPLOY_TOKEN",
+        "protected": false,
+        "masked": true,
+        "hidden": true,
+        "environment_scope": "*"
+      },
+      {
+        "key": "PAYEE_ACCOUNT",
+        "protected": false,
+        "masked": false,
+        "hidden": false,
+        "environment_scope": "*"
+      }
+    ],
+    "duo_features_enabled": false,
+    "payee_allow_override": true
+  },
+  "mismatches": []
+}
