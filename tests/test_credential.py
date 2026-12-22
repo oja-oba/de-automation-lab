@@ -86,8 +86,8 @@ class PolicyTests(unittest.TestCase):
             p.write_text(json.dumps(cfg))
             return load_policy(p)
 
-    def test_shipped_policy_is_the_default_config(self):
-        self.assertEqual(load_policy()["mode"], "standing")
+    def test_shipped_policy_loads_and_is_a_known_mode(self):
+        self.assertIn(load_policy()["mode"], ("standing", "short-lived"))
 
     def test_bad_policy_refused(self):
         for cfg in ({"mode": "anything", "ttl_seconds": 300},

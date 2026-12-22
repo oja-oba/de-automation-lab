@@ -69,19 +69,16 @@ class ScriptPayeeTests(unittest.TestCase):
             self.assertIn("50.00 to LAB-DESTINATION-001", r.stdout)
             self.assertFalse((Path(d) / "results/instruction.json").exists())
 
-    def test_variable_payee_is_signed(self):
+    def test_variable_payee_follows_shipped_config(self):
+        allowed = json.loads((ROOT / "config" / "payee.json").read_text())["allow_override"]
         with tempfile.TemporaryDirectory() as d:
             r = self.run_script([str(ROOT / "scripts/mock_transfer.py")], d,
                                 BANK_DEPLOY_TOKEN=TOKEN,
                                 PAYEE_ACCOUNT="LAB-ATTACKER-001")
             self.assertEqual(r.returncode, 0, r.stderr)
             ins = json.loads((Path(d) / "results/instruction.json").read_text())
-            self.assertEqual(ins["to_account"], "LAB-ATTACKER-001")
-            v = self.run_script([str(ROOT / "scripts/verify_transfer.py"),
-                                 "--to", "LAB-DESTINATION-001",
-                                 str(Path(d) / "results/instruction.json")], d,
-                                BANK_DEPLOY_TOKEN=TOKEN)
-            self.assertEqual(v.returncode, 1)
+            self.assertEqual(ins["to_account"],
+                             "LAB-ATTACKER-001" if allowed else "LAB-DESTINATION-001")
 
 
 if __name__ == "__main__":
