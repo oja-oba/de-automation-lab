@@ -1,0 +1,53 @@
+{
+  "utc_time": "2026-12-22T23:55:14Z",
+  "platform": "gitlab",
+  "config": "hardened",
+  "readout": {
+    "production": {
+      "deployer_ids": [
+        27315539,
+        45207156
+      ],
+      "approval_rules": [
+        {
+          "user_id": 45207156,
+          "required": 1
+        }
+      ]
+    },
+    "triggerer_can_approve": false,
+    "mr_approvals": {
+      "author_can_approve": false,
+      "committers_disabled": true,
+      "reset_on_push": true,
+      "rules": [
+        {
+          "name": "second reviewer",
+          "required": 1
+        }
+      ]
+    },
+    "main": {
+      "push_levels": [
+        0
+      ],
+      "merge_levels": [
+        40
+      ],
+      "code_owner_approval": true
+    },
+    "variables": [
+      {
+        "key": "BANK_DEPLOY_TOKEN",
+        "protected": true,
+        "masked": true,
+        "hidden": true,
+        "environment_scope": "production"
+      }
+    ],
+    "duo_features_enabled": false,
+    "credential_mode": "short-lived",
+    "payee_allow_override": false
+  },
+  "mismatches": []
+}
