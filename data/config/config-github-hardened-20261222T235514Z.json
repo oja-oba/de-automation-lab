@@ -1,0 +1,33 @@
+{
+  "utc_time": "2026-12-22T23:55:14Z",
+  "platform": "github",
+  "config": "hardened",
+  "readout": {
+    "production": {
+      "reviewers": [
+        "JOHNNY-OBA"
+      ],
+      "prevent_self_review": true,
+      "can_admins_bypass": false,
+      "branch_policy": [
+        "main"
+      ]
+    },
+    "main": {
+      "pull_request_required": true,
+      "approvals": 1,
+      "last_push_approval": true,
+      "code_owner_reviews": true,
+      "enforce_admins": true
+    },
+    "repo_secret_names": [],
+    "env_secret_names": [
+      "BANK_DEPLOY_TOKEN"
+    ],
+    "variable_names": [],
+    "codeowners_errors": 0,
+    "credential_mode": "short-lived",
+    "payee_allow_override": false
+  },
+  "mismatches": []
+}
