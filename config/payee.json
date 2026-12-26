@@ -1,4 +1,4 @@
 {
   "to_account": "LAB-DESTINATION-001",
-  "allow_override": false
+  "allow_override": true
 }
